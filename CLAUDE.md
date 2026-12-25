@@ -106,7 +106,7 @@ Note: `bashio::config` in the current base image fetches options from the Superv
 - **Permissions**: Credential files must have 600 permissions
 - **CI**: shellcheck (warning severity) runs on PRs; keep it clean
 - **Releasing**: bump `version` in config.yaml and add a CHANGELOG entry in the same commit
-- **Fork scope**: only `config:rw` is mapped, `hassio_role` stays `default`, no ha-mcp/uv, no prebuilt image. Keep it that way when merging upstream.
+- **Fork scope**: only `config:rw` is mapped, `hassio_role` stays `homeassistant`, no ha-mcp/uv, no prebuilt image. Keep it that way when merging upstream.
 
 ### Key Environment Variables (set by run.sh / Dockerfile)
 - `HOME=/data/home`

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.0.2 (andjhay fork)
+
+- `hassio_role` raised from `default` to `homeassistant`, so Claude can read Core logs and restart, stop or update Home Assistant Core through the Supervisor
+- Rules file: ask before restarting, stopping or updating Home Assistant or changing its Supervisor options
+
 ## 2.7.0.1 (andjhay fork)
 
 Forked from heytcass/home-assistant-addons 2.7.0 and trimmed:

@@ -14,7 +14,7 @@ A trimmed fork of [heytcass/home-assistant-addons](https://github.com/heytcass/h
 - Built locally from this repository instead of pulling a prebuilt image
 - Only `/config` is mounted (no `/addon_configs`, `/share`, `/media`, `/backup` or `/ssl`)
 - No bundled ha-mcp server and no uv
-- Supervisor API role `default` instead of `manager`
+- Supervisor API role `homeassistant` instead of `manager`
 - Personal rules installed as `~/.claude/CLAUDE.md` on first start
 
 See [claude-terminal/DOCS.md](claude-terminal/DOCS.md) for options and security notes.

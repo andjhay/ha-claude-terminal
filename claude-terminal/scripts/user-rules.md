@@ -15,7 +15,7 @@ These apply to every session in this terminal.
 ## Safety
 - Never print, log or commit tokens, passwords, API keys, Wi-Fi keys, Thread datasets or Tuya local keys. Refer to them by name only.
 - Never expose entities to voice assistants, publish add-on ports or enable remote access without asking me first.
-- Do not restart Home Assistant or reboot the host without asking.
+- Do not restart, stop or update Home Assistant, or change its Supervisor options, without asking.
 - Run a configuration check before suggesting a restart.
 
 ## Context

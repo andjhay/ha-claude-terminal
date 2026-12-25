@@ -7,7 +7,7 @@ Claude Code in a web terminal, as a Home Assistant add-on. A trimmed fork of [he
 - Built locally on your device from this repository; no prebuilt image is pulled.
 - Only `/config` is mounted.
 - The bundled ha-mcp server and uv are removed.
-- Supervisor API role is `default` instead of `manager` (the add-on list in HA Smart Context is therefore omitted).
+- Supervisor API role is `homeassistant` instead of `manager`: Claude can read Core logs and restart, stop, update and configure Home Assistant Core through the Supervisor, but cannot manage other add-ons, backups, the host, network or OS (the add-on list in HA Smart Context is therefore omitted).
 - A personal rules file is installed as `~/.claude/CLAUDE.md` on first start (see `scripts/user-rules.md`). Edit it in the terminal afterwards; later starts never overwrite it.
 
 ## About
