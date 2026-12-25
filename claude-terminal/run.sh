@@ -53,13 +53,6 @@ init_environment() {
     # binaries accumulate in versions/. XDG_DATA_HOME is exported above.
     prune_claude_versions
 
-    # uv's cache (ha-mcp and its dependencies, fetched by uvx) only grows:
-    # every ha-mcp version leaves its unpacked archives behind (435 MB
-    # observed). It is excluded from backups but still fills the disk.
-    # Prune now, before setup_ha_mcp pre-warms ha-mcp: a running ha-mcp
-    # executes out of the cache and holds its lock.
-    prune_uv_cache
-
     # Migrate any existing authentication files from legacy locations
     migrate_legacy_auth_files "$claude_config_dir"
 
@@ -67,6 +60,12 @@ init_environment() {
     if [ -f "/opt/scripts/tmux.conf" ]; then
         cp /opt/scripts/tmux.conf "$data_home/.tmux.conf"
         chmod 644 "$data_home/.tmux.conf"
+    fi
+
+    if [ -f "/opt/scripts/user-rules.md" ] && [ ! -f "$data_home/.claude/CLAUDE.md" ]; then
+        mkdir -p "$data_home/.claude"
+        cp /opt/scripts/user-rules.md "$data_home/.claude/CLAUDE.md"
+        chmod 644 "$data_home/.claude/CLAUDE.md"
     fi
 
     bashio::log.info "Environment initialized (HOME=${HOME})"
@@ -154,17 +153,6 @@ start_version_pruner() {
             prune_claude_versions || true
         done
     ) &
-}
-
-# Drop uv cache entries no environment refers to any more. Local-only (no
-# network) and bounded by a timeout so it can never hold up the boot path
-# for long.
-prune_uv_cache() {
-    command -v uv >/dev/null 2>&1 || return 0
-    [ -d "$XDG_CACHE_HOME/uv" ] || return 0
-    if ! timeout 60 uv cache prune >/dev/null 2>&1; then
-        bashio::log.warning "Could not prune the uv cache; continuing"
-    fi
 }
 
 # Install user-facing commands into /usr/local/bin
@@ -556,7 +544,7 @@ start_web_terminal() {
         bashio::log.warning "dangerously_skip_permissions is ENABLED."
         bashio::log.warning "Claude will run tools without asking for confirmation."
         bashio::log.warning "It has write access to /config and can control Home"
-        bashio::log.warning "Assistant through the Supervisor API and MCP."
+        bashio::log.warning "Assistant through the Supervisor API."
         bashio::log.warning "=========================================================="
     fi
 
@@ -609,17 +597,6 @@ start_web_terminal() {
         tmux new-session -A -s claude -c "$workdir" "$session_command"
 }
 
-# Setup ha-mcp (Home Assistant MCP Server) for Claude Code integration
-setup_ha_mcp() {
-    if [ -f "/opt/scripts/setup-ha-mcp.sh" ]; then
-        bashio::log.info "Setting up Home Assistant MCP integration..."
-        chmod +x /opt/scripts/setup-ha-mcp.sh
-        # Source the script to get the configure function
-        source /opt/scripts/setup-ha-mcp.sh
-        configure_ha_mcp_server || bashio::log.warning "ha-mcp setup encountered issues but continuing..."
-    fi
-}
-
 # Main execution
 main() {
     bashio::log.info "Starting Claude Terminal add-on..."
@@ -633,7 +610,6 @@ main() {
     install_persistent_packages
     generate_ha_context
     start_login_url_watcher
-    setup_ha_mcp
     start_ingress_proxy
     start_web_terminal
 }

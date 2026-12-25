@@ -1,10 +1,6 @@
-# Claude Terminal for Home Assistant
+# Claude Terminal (andjhay)
 
 Claude Code in a web terminal, as a Home Assistant add-on.
-
-![Claude Terminal Screenshot](https://github.com/heytcass/home-assistant-addons/raw/main/claude-terminal/screenshot.png)
-
-*Claude Terminal running in Home Assistant*
 
 ## What is Claude Terminal?
 
@@ -12,7 +8,7 @@ This add-on runs Anthropic's [Claude Code](https://docs.anthropic.com/en/docs/cl
 
 - Writing and debugging automations, scripts, and dashboards
 - Fixing YAML configuration problems
-- Controlling and inspecting Home Assistant via the bundled MCP server
+- Controlling and inspecting Home Assistant through its API
 - General coding and troubleshooting
 
 ## Features
@@ -21,11 +17,10 @@ This add-on runs Anthropic's [Claude Code](https://docs.anthropic.com/en/docs/cl
 - **Stays current**: the official native Claude Code build is installed into persistent storage and auto-updated in the background
 - **Session persistence**: tmux keeps your conversation alive across browser reloads and HA navigation; scrollback works, and drag-to-select copies to your clipboard
 - **Persistent auth**: log in once via OAuth; credentials survive restarts and updates
-- **Home Assistant MCP**: bundled [ha-mcp](https://github.com/homeassistant-ai/ha-mcp) server for natural-language control of your instance
-- **HA Smart Context**: Claude automatically knows your HA version, entities, and add-ons
-- **Broad file access**: `/config`, `/addon_configs`, and `/share` are mounted
+- **HA Smart Context**: Claude automatically knows your HA version and entities
+- **Minimal file access**: only `/config` is mounted
 - **Persistent packages**: `persist-install` keeps your extra apk/pip tools across restarts
-- **Multi-architecture**: amd64 and aarch64 (prebuilt images pulled from GHCR)
+- **Multi-architecture**: amd64 and aarch64, built locally on your device
 
 ## Installation
 
@@ -46,8 +41,6 @@ Works out of the box. All options:
 | `dangerously_skip_permissions` | `false` | Skip Claude's confirmation prompts (see security note in [DOCS](DOCS.md)) |
 | `claude_extra_args` | `""` | Extra flags for every Claude launch |
 | `ha_smart_context` | `true` | Generate HA context file for Claude |
-| `enable_ha_mcp` | `true` | Home Assistant MCP server integration |
-| `ha_mcp_version` | `"7.11.0"` | ha-mcp release to run |
 | `persistent_apk_packages` | `[]` | APK packages to install on startup |
 | `persistent_pip_packages` | `[]` | pip packages to install on startup |
 

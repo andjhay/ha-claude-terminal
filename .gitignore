@@ -10,7 +10,7 @@ yarn.lock
 # Logs
 *.log
 
-# Build files (dist/ also holds scripts/dev-deploy.sh output)
+# Build files
 build/
 dist/
 

@@ -1,6 +1,14 @@
-# Claude Terminal
+# Claude Terminal (andjhay)
 
-Claude Code in a web terminal, as a Home Assistant add-on.
+Claude Code in a web terminal, as a Home Assistant add-on. A trimmed fork of [heytcass/home-assistant-addons](https://github.com/heytcass/home-assistant-addons).
+
+## Differences from upstream
+
+- Built locally on your device from this repository; no prebuilt image is pulled.
+- Only `/config` is mounted.
+- The bundled ha-mcp server and uv are removed.
+- Supervisor API role is `default` instead of `manager` (the add-on list in HA Smart Context is therefore omitted).
+- A personal rules file is installed as `~/.claude/CLAUDE.md` on first start (see `scripts/user-rules.md`). Edit it in the terminal afterwards; later starts never overwrite it.
 
 ## About
 
@@ -28,8 +36,6 @@ Your credentials are stored under `/data` and persist across restarts and add-on
 | `enable_remote_control` | `false` | Launch Claude with `--remote-control`, so the same session also appears as "Home Assistant" in the Claude mobile app and at [claude.ai/code](https://claude.ai/code), where you can drive it from another device. The terminal keeps working as usual. Requires a normal claude.ai login (Pro/Max/Team/Enterprise) — not `claude_code_oauth_token` or an API key. Claude asks a one-time "Enable Remote Control?" question per directory. No effect in shell mode. |
 | `claude_extra_args` | `""` | Extra flags appended to every Claude launch, e.g. `--model claude-sonnet-5`. Parsed like a shell command line, so quoting works: `--append-system-prompt 'be terse'` arrives as one argument. |
 | `ha_smart_context` | `true` | Generate a CLAUDE.md with your HA system info so Claude knows your setup. |
-| `enable_ha_mcp` | `true` | Register the [ha-mcp](https://github.com/homeassistant-ai/ha-mcp) MCP server so Claude can control Home Assistant directly. |
-| `ha_mcp_version` | `"7.11.0"` | ha-mcp release to run. |
 | `persistent_apk_packages` | `[]` | APK packages reinstalled on every startup. |
 | `persistent_pip_packages` | `[]` | Python packages reinstalled on every startup. |
 
@@ -60,26 +66,15 @@ ha-context      # refresh the Home Assistant context file
 
 ### File access
 
-The terminal starts in `/config` (your Home Assistant configuration). Also mounted:
-
-- `/addon_configs` — configuration directories of your other add-ons
-- `/share` — the shared folder
-
-## Home Assistant MCP Integration
-
-The bundled [ha-mcp](https://github.com/homeassistant-ai/ha-mcp) server connects Claude to Home Assistant through the Supervisor API — no token setup needed. Claude can query states, control devices, and manage automations, scripts, and dashboards in natural language.
-
-ha-mcp requires Python 3.13, which Alpine doesn't ship — the add-on provisions a managed Python build via [uv](https://github.com/astral-sh/uv) into `/data` on first use (a one-time ~150–250 MB download that persists across restarts and is included in HA backups). The environment is pre-warmed in the background at startup so the first MCP connection is fast.
-
-Disable it with `enable_ha_mcp: false` if you don't want Claude to have this access.
+The terminal starts in `/config` (your Home Assistant configuration). Nothing else is mounted: other add-ons' configuration directories (`/addon_configs`, which hold for example Matter and Thread credentials), `/share`, `/media`, `/backup` and `/ssl` are deliberately left out.
 
 ## Security notes
 
-**This add-on gives Claude a lot of power by design**: it runs as root in its container, has read/write access to `/config`, `/addon_configs`, and `/share`, and (with MCP enabled) can control devices and modify automations.
+**This add-on gives Claude a lot of power by design**: it runs as root in its container, has read/write access to `/config`, and can control devices and modify automations through the Home Assistant API.
 
 **`dangerously_skip_permissions` removes the last human checkpoint.** With it enabled, a misunderstanding — or a prompt injection in any file or web page Claude reads — can modify your HA configuration or actuate devices without asking you first. Leave it off unless you understand and accept that trade-off. A warning banner is printed in the add-on log whenever it is active.
 
-**Any Home Assistant user can reach the terminal, not just administrators.** `panel_admin: true` hides the sidebar entry from non-admins, but it does not restrict the ingress URL behind it — that is how ingress works in Home Assistant generally, not something this add-on can switch off. Core's ingress view is declared `requires_auth = False` and is gated only by an ingress session cookie, and Core deliberately allows any signed-in user to mint that cookie and to read an add-on's `ingress_url` (see [core#60120](https://github.com/home-assistant/core/pull/60120)). For most add-ons that is harmless; here it means a non-admin account is one URL away from a root shell in this container — which can write anywhere in `/config`, `/addon_configs` and `/share`, and drive the Supervisor API. Treat every account on your instance as trusted while this add-on is installed, and stop or uninstall it if you hand out limited accounts.
+**Any Home Assistant user can reach the terminal, not just administrators.** `panel_admin: true` hides the sidebar entry from non-admins, but it does not restrict the ingress URL behind it — that is how ingress works in Home Assistant generally, not something this add-on can switch off. Core's ingress view is declared `requires_auth = False` and is gated only by an ingress session cookie, and Core deliberately allows any signed-in user to mint that cookie and to read an add-on's `ingress_url` (see [core#60120](https://github.com/home-assistant/core/pull/60120)). For most add-ons that is harmless; here it means a non-admin account is one URL away from a root shell in this container — which can write anywhere in `/config` and drive the Home Assistant API. Treat every account on your instance as trusted while this add-on is installed, and stop or uninstall it if you hand out limited accounts.
 
 **The terminal answers only to Home Assistant's ingress proxy.** All add-ons share one internal Docker network, so the terminal process itself (ttyd, which has no login of its own) listens on loopback only, and a small nginx in front of it accepts connections from the Supervisor's ingress address (`172.30.32.2`) and refuses everything else. Other add-ons on your system can't open a shell here.
 

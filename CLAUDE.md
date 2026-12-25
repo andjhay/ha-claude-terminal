@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This repository contains Home Assistant add-ons, specifically the **Claude Terminal** add-on: Claude Code CLI in a browser terminal (ttyd + tmux), as a Home Assistant add-on. The design goal is to stay thin — the add-on's job is running Claude Code reliably, not wrapping it in extra UI.
+This repository is a trimmed fork of heytcass/home-assistant-addons containing the **Claude Terminal (andjhay)** add-on: Claude Code CLI in a browser terminal (ttyd + tmux), as a Home Assistant add-on. The design goal is to stay thin — the add-on's job is running Claude Code reliably, not wrapping it in extra UI.
 
 ## Development Environment
 
@@ -22,12 +22,11 @@ direnv allow
 - `run-addon` - Run add-on locally on port 7681 with volume mapping
 - `lint-dockerfile` - Lint Dockerfile using hadolint
 - `test-endpoint` - Test web endpoint availability (curl localhost:7681)
-- `scripts/dev-deploy.sh [user@ha-host]` - Install the working tree on a real HA box as a separate "Claude Terminal (dev)" local add-on (see DEVELOPMENT.md)
 
 ### Manual Commands (without aliases)
 ```bash
 # Build
-podman build --build-arg BUILD_FROM=ghcr.io/home-assistant/amd64-base:3.24 -t local/claude-terminal ./claude-terminal
+podman build -t local/claude-terminal ./claude-terminal
 
 # Run locally
 podman run -p 7681:7681 -v $(pwd)/config:/config local/claude-terminal
@@ -47,10 +46,10 @@ curl -X GET http://localhost:7681/
 
 ### Add-on Structure (claude-terminal/)
 - **config.yaml** - Home Assistant add-on configuration (options schema, ingress, volume maps)
-- **Dockerfile** - Alpine-based image; all runtime packages (ttyd, tmux, nodejs, uv, ...) are baked in so startup never depends on the network
-- **build.yaml** - Multi-architecture build configuration (amd64, aarch64); images are prebuilt on GHCR and pulled by the Supervisor. **Images are built only when a merge to main bumps `version` in config.yaml** (release.yml tags `v<version>` and publishes) — any other merge ships nothing to users
+- **Dockerfile** - Alpine-based image; all runtime packages (ttyd, tmux, nodejs, ...) are baked in so startup never depends on the network
+- There is no `image:` key and no build.yaml: the Supervisor builds the Dockerfile locally on the device from the multi-arch `ghcr.io/home-assistant/base` image. Users get a change only when `version` in config.yaml is bumped.
 - **run.sh** - Startup script: environment/persistence setup, background Claude auto-update, ttyd launch
-- **scripts/** - Support scripts copied to `/opt/scripts/` (welcome banner, health check, HA context, MCP setup, persist-install, tmux config, nginx config, and `ttyd-extras.js` + `build-ttyd-index.sh` for the browser page)
+- **scripts/** - Support scripts copied to `/opt/scripts/` (welcome banner, health check, HA context, persist-install, user rules, tmux config, nginx config, and `ttyd-extras.js` + `build-ttyd-index.sh` for the browser page)
 
 ### Container Execution Flow
 1. `init_environment` — point HOME/XDG at `/data` (persistent), prepend `/data/home/.local/bin` to PATH, clean legacy npm cache, migrate old credentials
@@ -58,9 +57,8 @@ curl -X GET http://localhost:7681/
 3. `update_claude` — background install/update of the native Claude Code build into `/data` (skipped when `claude_auto_update: false`)
 4. `install_persistent_packages` — user-configured apk/pip packages
 5. `generate_ha_context` — background CLAUDE.md generation via Supervisor API
-6. `setup_ha_mcp` — register ha-mcp with `claude mcp add`
-7. `start_ingress_proxy` — nginx on 7681 in front of ttyd, admitting only the Supervisor's ingress proxy (172.30.32.2) and loopback
-8. `start_web_terminal` — `exec ttyd` on `127.0.0.1:7682` running `tmux new-session -A -s claude 'claude [flags]'` (or a plain shell when `auto_launch_claude: false`)
+6. `start_ingress_proxy` — nginx on 7681 in front of ttyd, admitting only the Supervisor's ingress proxy (172.30.32.2) and loopback
+7. `start_web_terminal` — `exec ttyd` on `127.0.0.1:7682` running `tmux new-session -A -s claude 'claude [flags]'` (or a plain shell when `auto_launch_claude: false`)
 
 ### Key Design Rules
 - **Nothing on the boot path may hit the network or block on input.** Network work (updates, context generation) is backgrounded; packages ship in the image.
@@ -75,7 +73,7 @@ curl -X GET http://localhost:7681/
 ### Local Container Testing
 ```bash
 # Build test version
-podman build --build-arg BUILD_FROM=ghcr.io/home-assistant/amd64-base:3.24 -t local/claude-terminal:test ./claude-terminal
+podman build -t local/claude-terminal:test ./claude-terminal
 
 # Run test container (options.json lives in /data inside a real add-on)
 mkdir -p /tmp/test-data
@@ -94,7 +92,7 @@ podman exec test-claude-dev chmod +x /opt/scripts/welcome.sh
 podman stop test-claude-dev && podman rm test-claude-dev
 ```
 
-Note: `bashio::config` in the current base image fetches options from the Supervisor API, not `/data/options.json`. Outside a real Supervisor every read logs a bashio `ERROR: Failed to get addon config from Supervisor API` and returns empty, so run.sh's own defaults apply (shell mode, no auto-update) regardless of options.json. The bashio in the 3.24 base makes such a read *fail* rather than return empty, so every assignment-form read in run.sh carries a fallback (`x=$(bashio::config ...) || x=""`); without it, `set -e` ends startup at the first option read whenever the Supervisor API is unreachable. To exercise options for real, use `scripts/dev-deploy.sh` on an HA box.
+Note: `bashio::config` in the current base image fetches options from the Supervisor API, not `/data/options.json`. Outside a real Supervisor every read logs a bashio `ERROR: Failed to get addon config from Supervisor API` and returns empty, so run.sh's own defaults apply (shell mode, no auto-update) regardless of options.json. The bashio in the 3.24 base makes such a read *fail* rather than return empty, so every assignment-form read in run.sh carries a fallback (`x=$(bashio::config ...) || x=""`); without it, `set -e` ends startup at the first option read whenever the Supervisor API is unreachable. To exercise options for real, install the add-on on an HA box.
 
 ### Production Testing
 - **Local Testing**: Use `run-addon` to test on localhost:7681
@@ -106,8 +104,9 @@ Note: `bashio::config` in the current base image fetches options from the Superv
 - **Indentation**: 2 spaces for YAML, 4 spaces for shell scripts
 - **Error Handling**: Use `bashio::log.error` for error reporting; never let a non-essential step kill startup
 - **Permissions**: Credential files must have 600 permissions
-- **CI**: shellcheck (warning severity), hadolint (error threshold), and a boot smoke test (run.sh must bring ttyd up within 60s with no Supervisor present and log no ERROR beyond bashio's own Supervisor-API ones) run on PRs; keep all clean
-- **Releasing**: test on a real HA box first (`scripts/dev-deploy.sh`), then merge one commit that bumps `version` in config.yaml plus a CHANGELOG entry; release.yml builds, tags `v<version>` and publishes. See DEVELOPMENT.md → Releasing
+- **CI**: shellcheck (warning severity) runs on PRs; keep it clean
+- **Releasing**: bump `version` in config.yaml and add a CHANGELOG entry in the same commit
+- **Fork scope**: only `config:rw` is mapped, `hassio_role` stays `default`, no ha-mcp/uv, no prebuilt image. Keep it that way when merging upstream.
 
 ### Key Environment Variables (set by run.sh / Dockerfile)
 - `HOME=/data/home`

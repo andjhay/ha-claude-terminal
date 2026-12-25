@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.7.0.1 (andjhay fork)
+
+Forked from heytcass/home-assistant-addons 2.7.0 and trimmed:
+
+- Built locally on the device; the prebuilt GHCR image and build.yaml are removed
+- Only `/config` is mapped; `/addon_configs` and `/share` are no longer mounted
+- ha-mcp, its options (`enable_ha_mcp`, `ha_mcp_version`) and uv are removed
+- `hassio_role` lowered from `manager` to `default`
+- A personal rules file is installed as `~/.claude/CLAUDE.md` on first start
+- Release, review and image-build workflows removed; shellcheck kept
+
 ## 2.7.0
 
 ### 🔒 Only Home Assistant can reach the terminal
