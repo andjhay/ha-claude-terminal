@@ -63,6 +63,7 @@ ha-context      # refresh the Home Assistant context file
 - **Your own tmux settings**: put them in `~/.tmux.local.conf` (`/data/home/.tmux.local.conf`). `~/.tmux.conf` is rewritten from the add-on on every start, and it sources `~/.tmux.local.conf` last, so your settings win and survive restarts.
 - **Pasting**: use `Ctrl+Shift+V` (or right-click, depending on browser).
 - **New line without sending**: `Shift+Enter` inserts a line break in Claude's prompt (the terminal sends `\` + Enter for it, which Claude Code treats as a newline). `/terminal-setup` isn't needed and can't configure this browser terminal.
+- **Esc on phones and tablets**: on a touchscreen an **Esc** button sits in the top-right corner. Tap it to send Escape, for example to close a Claude Code dialog or stop a reply. The on-screen keyboard stays open. The button does not appear with a mouse.
 
 ### File access
 

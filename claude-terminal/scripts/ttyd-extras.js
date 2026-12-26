@@ -66,7 +66,19 @@
 
     var SHIFT_ENTER_INPUT = '\\\r';
 
-    var api = { decodeOsc52: decodeOsc52, isShiftEnter: isShiftEnter, SHIFT_ENTER_INPUT: SHIFT_ENTER_INPUT };
+    var ESC_INPUT = '\x1b';
+
+    function isTouchScreen(win) {
+        return !!(win && typeof win.matchMedia === 'function' && win.matchMedia('(pointer: coarse)').matches);
+    }
+
+    var api = {
+        decodeOsc52: decodeOsc52,
+        isShiftEnter: isShiftEnter,
+        SHIFT_ENTER_INPUT: SHIFT_ENTER_INPUT,
+        ESC_INPUT: ESC_INPUT,
+        isTouchScreen: isTouchScreen
+    };
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = api;
         return;
@@ -149,11 +161,31 @@
     // ttyd creates window.term once its page has mounted, and the instance
     // has outlived reconnects so far; checking for a new one stays cheap
     // insurance against that changing.
+    var escButton = null;
+    function addEscButton() {
+        if (escButton || !isTouchScreen(win)) return;
+        escButton = doc.createElement('button');
+        escButton.setAttribute('type', 'button');
+        escButton.setAttribute('aria-label', 'Escape');
+        escButton.textContent = 'Esc';
+        escButton.style.cssText = 'position:fixed;top:8px;right:8px;z-index:10;' +
+            'padding:6px 12px;border-radius:4px;font:14px sans-serif;' +
+            'color:#c0caf5;background:#1a1b26;border:1px solid #414868;opacity:.85;' +
+            'touch-action:manipulation;-webkit-user-select:none;user-select:none;';
+        escButton.addEventListener('pointerdown', function (event) {
+            event.preventDefault();
+            var term = win.term;
+            if (term && typeof term.input === 'function') term.input(ESC_INPUT, true);
+        });
+        doc.body.appendChild(escButton);
+    }
+
     var registered = null;
     function attach() {
         var term = win.term;
         if (!term || term === registered || !term.parser) return;
         registered = term;
+        addEscButton();
         term.parser.registerOscHandler(52, onOsc52);
         term.attachCustomKeyEventHandler(function (event) {
             if (!isShiftEnter(event)) return true;

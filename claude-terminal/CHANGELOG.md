@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.0.3 (andjhay fork)
+
+- Touchscreens get an Esc button in the top-right corner of the terminal, since phone keyboards have no Escape key
+
 ## 2.7.0.2 (andjhay fork)
 
 - `hassio_role` raised from `default` to `homeassistant`, so Claude can read Core logs and restart, stop or update Home Assistant Core through the Supervisor

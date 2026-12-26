@@ -78,15 +78,24 @@ test('treats an empty payload as an empty write', () => {
 
 // --- Browser half: the OSC 52 handler on ttyd's window.term ---
 
-function element() {
-    return { style: {}, setAttribute() {}, textContent: '' };
+function element(tag) {
+    const listeners = {};
+    return {
+        tag,
+        style: {},
+        attributes: {},
+        listeners,
+        setAttribute(name, value) { this.attributes[name] = value; },
+        addEventListener(type, fn) { listeners[type] = fn; },
+        textContent: '',
+    };
 }
 
 // A fake page: window.term with a parser that records registered handlers,
 // a clipboard, a document whose execCommand('copy') dispatches a copy event
 // to capture listeners (only when `gesture` is true, as browsers do), and
 // manual timers.
-function loadPage({ secure = true, clipboard = 'ok', gesture = true } = {}) {
+function loadPage({ secure = true, clipboard = 'ok', gesture = true, touch = false } = {}) {
     const handlers = [];
     const inputs = [];
     const keyHandlers = [];
@@ -138,6 +147,9 @@ function loadPage({ secure = true, clipboard = 'ok', gesture = true } = {}) {
         Uint8Array,
         Promise,
     };
+    if (touch !== null) {
+        win.matchMedia = (query) => ({ matches: touch && query === '(pointer: coarse)' });
+    }
     win.self = win;
     vm.runInNewContext(SOURCE, win);
 
@@ -148,7 +160,11 @@ function loadPage({ secure = true, clipboard = 'ok', gesture = true } = {}) {
         key: (event) => keyHandlers[keyHandlers.length - 1](event),
         written,
         copied,
-        toast: () => (toasts[0] ? toasts[0].textContent : null),
+        toast: () => {
+            const el = toasts.find((e) => e.tag !== 'button');
+            return el ? el.textContent : null;
+        },
+        buttons: () => toasts.filter((e) => e.tag === 'button'),
         tick: () => intervals.forEach((fn) => fn()),
         osc: (data) => handlers[handlers.length - 1].fn(data),
     };
@@ -253,5 +269,57 @@ test('plain Enter and other modifier combinations go through untouched', () => {
     assert.strictEqual(page.key(key('keydown', 'Enter', { shiftKey: true, altKey: true })), true);
     assert.strictEqual(page.key(key('keydown', 'Enter', { shiftKey: true, metaKey: true })), true);
     assert.strictEqual(page.key(key('keydown', 'a', { shiftKey: true })), true);
+    assert.deepStrictEqual(page.inputs, []);
+});
+
+const { ESC_INPUT, isTouchScreen } = require(SOURCE_PATH);
+
+test('ESC_INPUT is a single escape character', () => {
+    assert.strictEqual(ESC_INPUT, '\x1b');
+});
+
+test('isTouchScreen follows the coarse pointer media query', () => {
+    assert.strictEqual(isTouchScreen({ matchMedia: (q) => ({ matches: q === '(pointer: coarse)' }) }), true);
+    assert.strictEqual(isTouchScreen({ matchMedia: () => ({ matches: false }) }), false);
+    assert.strictEqual(isTouchScreen({}), false);
+    assert.strictEqual(isTouchScreen(undefined), false);
+});
+
+test('no Esc button on a mouse screen', () => {
+    const page = loadPage({ touch: false });
+    assert.deepStrictEqual(page.buttons(), []);
+});
+
+test('no Esc button when matchMedia is missing', () => {
+    const page = loadPage({ touch: null });
+    assert.deepStrictEqual(page.buttons(), []);
+});
+
+test('touch screens get one Esc button that sends escape without taking focus', () => {
+    const page = loadPage({ touch: true });
+    page.tick();
+    page.tick();
+    const buttons = page.buttons();
+    assert.strictEqual(buttons.length, 1);
+    assert.strictEqual(buttons[0].textContent, 'Esc');
+    let prevented = false;
+    buttons[0].listeners.pointerdown({ preventDefault() { prevented = true; } });
+    assert.strictEqual(prevented, true);
+    assert.deepStrictEqual(page.inputs, [{ data: '\x1b', wasUserInput: true }]);
+});
+
+test('the Esc button keeps working after ttyd replaces window.term', () => {
+    const page = loadPage({ touch: true });
+    const inputs = [];
+    page.win.term = {
+        parser: { registerOscHandler() {} },
+        attachCustomKeyEventHandler() {},
+        input: (data, wasUserInput) => inputs.push({ data, wasUserInput }),
+    };
+    page.tick();
+    const buttons = page.buttons();
+    assert.strictEqual(buttons.length, 1);
+    buttons[0].listeners.pointerdown({ preventDefault() {} });
+    assert.deepStrictEqual(inputs, [{ data: '\x1b', wasUserInput: true }]);
     assert.deepStrictEqual(page.inputs, []);
 });
