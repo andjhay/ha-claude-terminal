@@ -1,7 +1,7 @@
 ---
 name: "Claude Terminal (andjhay)"
 description: "Web terminal with Anthropic's Claude Code CLI, trimmed to minimal access. Fork of heytcass/home-assistant-addons"
-version: "2.7.0.3"
+version: "2.7.0.4"
 slug: "claude_terminal_andjhay"
 init: false
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.0.4 (andjhay fork)
+
+- SSH client (`ssh`, `ssh-keygen`) is now part of the image, so git over SSH keeps working after app updates. Keys in `~/.ssh` live in `/data` and survive updates as before
+
 ## 2.7.0.3 (andjhay fork)
 
 - Touchscreens get an Esc button in the top-right corner of the terminal, since phone keyboards have no Escape key

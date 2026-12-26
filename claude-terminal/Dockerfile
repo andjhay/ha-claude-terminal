@@ -14,6 +14,8 @@ RUN apk upgrade --no-cache \
     nginx \
     nodejs \
     npm \
+    openssh-client-default \
+    openssh-keygen \
     py3-aiohttp \
     py3-beautifulsoup4 \
     py3-pip \
